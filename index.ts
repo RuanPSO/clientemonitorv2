@@ -36,17 +36,21 @@ try {
   validateMicrosoftAuthEnv()
 } catch (error) {
   const reason = error instanceof Error ? error.message : 'Erro desconhecido na configuração'
+  const redirectUri = process.env.AZURE_REDIRECT_URI ?? '(não definida)'
+  const port = process.env.PORT ?? '(não definida)'
+  const allowedRedirectUris = process.env.AZURE_ALLOWED_REDIRECT_URIS ?? '(não definida)'
 
   console.error([
     '',
     '❌ Não foi possível iniciar a API: configuração inválida.',
     `   ${reason}`,
     '',
-    '   Para autenticação Microsoft local, confira no arquivo .env:',
-    '   AZURE_REDIRECT_URI=http://localhost:3000/auth/callback',
-    '   PORT=3000',
+    '   Variáveis efetivas:',
+    `   AZURE_REDIRECT_URI=${redirectUri}`,
+    `   PORT=${port}`,
+    `   AZURE_ALLOWED_REDIRECT_URIS=${allowedRedirectUris}`,
     '',
-    '   Cadastre a mesma URI no Entra ID em Authentication > Web e reinicie a API.',
+    '   Cadastre a URI em AZURE_ALLOWED_REDIRECT_URIS e no Entra ID (Authentication > Web).',
     '',
   ].join('\n'))
   process.exit(1)

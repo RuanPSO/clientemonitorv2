@@ -46,7 +46,8 @@ O fluxo Microsoft é executado pelo backend Express com MSAL Node e sessão HTTP
 
 - Node.js 20 ou superior e npm 10 ou superior.
 - Crie ou escolha um registro de aplicativo no Microsoft Entra ID.
-- Em **Authentication**, adicione uma plataforma **Web** com o callback exato `http://localhost:3000/auth/callback`. O callback SPA `http://localhost:5173/auth/callback` não substitui o callback Web do backend confidencial.
+- Em **Authentication**, adicione uma plataforma **Web** com a URI do backend que estiver ativa no ambiente. Para desenvolvimento local, ela pode ser `http://localhost:5173/auth/callback` ou outra URI válida registrada na allowlist; em produção, o backend exige HTTPS e a URI real da implantação (por exemplo `/api/auth/callback` quando o proxy reescreve para o backend).
+- A URI ativa precisa estar em `AZURE_ALLOWED_REDIRECT_URIS` e também registrada no Entra ID em **Authentication > Web**. O callback SPA `http://localhost:5173/auth/callback` não substitui a validação do backend quando a URI real do backend não estiver na allowlist.
 - Crie um client secret para uso pelo backend. Guarde o valor fora do código e não o envie em logs, commits ou mensagens.
 - Em **API permissions**, adicione as permissões delegadas Microsoft Graph `User.Read`, `GroupMember.Read.All` e `AuditLog.Read.All`. Dependendo das políticas do tenant, `GroupMember.Read.All` e `AuditLog.Read.All` podem exigir consentimento de administrador.
 
@@ -59,7 +60,8 @@ Copie `.env.example` para `.env` somente se ainda não houver um `.env`, e preen
 | `AZURE_CLIENT_ID` | ID do aplicativo Entra |
 | `AZURE_CLIENT_SECRET` | Segredo do aplicativo; nunca versionar |
 | `AZURE_TENANT_ID` | ID do tenant Entra |
-| `AZURE_REDIRECT_URI` | Callback Web do backend |
+| `AZURE_REDIRECT_URI` | Callback Web do backend, deve estar exatamente na allowlist |
+| `AZURE_ALLOWED_REDIRECT_URIS` | Lista separada por vírgulas com todas as URIs absolutas permitidas |
 | `FRONTEND_URL` | Origem frontend permitida pelo CORS (padrão `http://localhost:5173`) |
 | `SESSION_SECRET` | Segredo aleatório com no mínimo 32 caracteres |
 | `SESSION_COOKIE_SAME_SITE` | `lax` por padrão; use `none` em produção somente para frontend/backend realmente cross-site (exige HTTPS) |
@@ -68,7 +70,7 @@ Copie `.env.example` para `.env` somente se ainda não houver um `.env`, e preen
 | `GUACAMOLE_BASE_URL` | URL base do Portal RDP (padrão `http://10.86.26.18:8410/`) |
 | `GUACAMOLE_TIMEOUT_MS` | Timeout em milissegundos da verificação remota (padrão `10000`) |
 
-O carregamento de ambiente usa `dotenv` com `override: true`. A inicialização falha com a lista de variáveis ausentes (sem imprimir valores) ou se `SESSION_SECRET` tiver menos de 32 caracteres. Em produção, `FRONTEND_URL` deve ser definido explicitamente; em desenvolvimento, o padrão permitido é `http://localhost:5173`. Em desenvolvimento, `AZURE_REDIRECT_URI` deve corresponder à porta do backend (padrão `http://localhost:3000/auth/callback`); `http://localhost:5173/auth/callback` é a porta SPA/frontend e não funciona como callback do backend. No startup são registrados o client ID, tenant ID, tamanho do client secret e redirect URI; o segredo em si nunca é registrado.
+O carregamento de ambiente usa `dotenv` com `override: true`. A inicialização falha com a lista de variáveis ausentes (sem imprimir valores), se `SESSION_SECRET` tiver menos de 32 caracteres ou se a URI ativa não estiver em `AZURE_ALLOWED_REDIRECT_URIS`. Em produção, `FRONTEND_URL` deve ser definido explicitamente e `AZURE_REDIRECT_URI` precisa usar HTTPS; em desenvolvimento ou teste, a URL pode usar `http` ou `https`, e `localhost`/`127.0.0.1` aceitam qualquer porta livre. A URI ativa deve ser absoluta, sem query string nem hash, e precisa estar exatamente na allowlist. Para produção com prefixo `/api`, garanta que o proxy reescreva a rota para o backend real. No startup são registrados o client ID, tenant ID, tamanho do client secret e redirect URI; o segredo em si nunca é registrado.
 
 ## Convites de acesso por e-mail
 
@@ -281,6 +283,8 @@ curl http://localhost:3000/api/conectado
 npm install
 npm run dev
 ```
+
+A instalação gera automaticamente o Prisma Client usado pela API. Para gerá-lo novamente após alterações no schema, execute `npx prisma generate`.
 
 O backend escuta em IPv4 e IPv6 e pode ser acessado por `http://localhost:3000` ou `http://127.0.0.1:3000`. Se um processo antigo estiver usando a porta, encerre apenas a instância antiga do ClientMonitor antes de iniciar outra. Inicie o frontend existente em outro terminal. Para o frontend, configure `VITE_API_URL=http://localhost:3000` no ambiente dele, sem sobrescrever configuração local existente. Não há arquivos React neste repositório para editar; a integração de UI futura deve:
 
