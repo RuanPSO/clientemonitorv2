@@ -8,7 +8,8 @@
     "start:guacamole": "node server.js",
     "dev": "tsx watch index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts tests/*.test.mjs"
+    "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
+    "postinstall": "prisma generate"
   },
   "keywords": [],
   "author": "",

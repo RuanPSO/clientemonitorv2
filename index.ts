@@ -151,7 +151,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 })
 
 // ─── Inicialização ───
-const PORT = Number(process.env.PORT) || 3000
+const PORT = Number(process.env.PORT) || 5173
 
 logger.info('Configuração Microsoft carregada', {
   clientId: process.env.AZURE_CLIENT_ID,

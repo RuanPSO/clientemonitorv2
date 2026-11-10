@@ -47,7 +47,7 @@ O fluxo Microsoft é executado pelo backend Express com MSAL Node e sessão HTTP
 - Node.js 20 ou superior e npm 10 ou superior.
 - Crie ou escolha um registro de aplicativo no Microsoft Entra ID.
 - Em **Authentication**, adicione uma plataforma **Web** com a URI do backend que estiver ativa no ambiente. Para desenvolvimento local, ela pode ser `http://localhost:5173/auth/callback` ou outra URI válida registrada na allowlist; em produção, o backend exige HTTPS e a URI real da implantação (por exemplo `/api/auth/callback` quando o proxy reescreve para o backend).
-- A URI ativa precisa estar em `AZURE_ALLOWED_REDIRECT_URIS` e também registrada no Entra ID em **Authentication > Web**. O callback SPA `http://localhost:5173/auth/callback` não substitui a validação do backend quando a URI real do backend não estiver na allowlist.
+- A URI ativa precisa estar em `AZURE_ALLOWED_REDIRECT_URIS` e também registrada no Entra ID em **Authentication > Web**. Não confunda o callback do backend na porta 5173 com a origem do frontend em `http://localhost:4080`.
 - Crie um client secret para uso pelo backend. Guarde o valor fora do código e não o envie em logs, commits ou mensagens.
 - Em **API permissions**, adicione as permissões delegadas Microsoft Graph `User.Read`, `GroupMember.Read.All` e `AuditLog.Read.All`. Dependendo das políticas do tenant, `GroupMember.Read.All` e `AuditLog.Read.All` podem exigir consentimento de administrador.
 
@@ -55,14 +55,14 @@ Copie `.env.example` para `.env` somente se ainda não houver um `.env`, e preen
 
 | Variável | Uso |
 | --- | --- |
-| `PORT` | Porta HTTP do backend (padrão `3000`) |
+| `PORT` | Porta HTTP do backend (padrão `5173`) |
 | `NODE_ENV` | `development` ou `production` |
 | `AZURE_CLIENT_ID` | ID do aplicativo Entra |
 | `AZURE_CLIENT_SECRET` | Segredo do aplicativo; nunca versionar |
 | `AZURE_TENANT_ID` | ID do tenant Entra |
 | `AZURE_REDIRECT_URI` | Callback Web do backend, deve estar exatamente na allowlist |
 | `AZURE_ALLOWED_REDIRECT_URIS` | Lista separada por vírgulas com todas as URIs absolutas permitidas |
-| `FRONTEND_URL` | Origem frontend permitida pelo CORS (padrão `http://localhost:5173`) |
+| `FRONTEND_URL` | Origem frontend permitida pelo CORS (padrão `http://localhost:4080`) |
 | `SESSION_SECRET` | Segredo aleatório com no mínimo 32 caracteres |
 | `SESSION_COOKIE_SAME_SITE` | `lax` por padrão; use `none` em produção somente para frontend/backend realmente cross-site (exige HTTPS) |
 | `SESSION_COOKIE_DOMAIN` | Opcional; deixe vazio para um cookie host-only, ou defina o domínio compartilhado entre subdomínios |
@@ -91,7 +91,7 @@ Se `CLIENTMONITOR_URL` estiver ausente ou inválida, o cadastro e o reenvio resp
 
 ### Enviar e-mail sem autenticação
 
-`POST /send-email` é uma rota pública para envio de e-mail em texto simples. Não requer token, cookie, sessão ou cabeçalho de autenticação. Use a URL completa `http://localhost:3000/send-email` (ou substitua host e porta conforme o ambiente), com `Content-Type: application/json` e **Body → raw → JSON**:
+`POST /send-email` é uma rota pública para envio de e-mail em texto simples. Não requer token, cookie, sessão ou cabeçalho de autenticação. Use a URL completa `http://localhost:5173/send-email` (ou substitua host e porta conforme o ambiente), com `Content-Type: application/json` e **Body → raw → JSON**:
 
 ```json
 {
@@ -221,7 +221,7 @@ Token inválido retorna HTTP 404, expirado retorna HTTP 410, e token já utiliza
 
 `POST /email/testar-envio` só fica disponível quando o backend está em execução com `NODE_ENV=development`. Em qualquer outro ambiente, inclusive produção, responde HTTP 403 sem tentar enviar. Em desenvolvimento, a rota não exige login, sessão Microsoft Entra, cookie `clientemonitor.sid`, JWT ou cabeçalho `Authorization`.
 
-No Postman, crie uma requisição **POST** para `{{baseUrl}}/email/testar-envio`, onde `baseUrl` é a URL do backend (por exemplo, `http://localhost:3000`). Não configure cabeçalhos ou cookies de autenticação.
+No Postman, crie uma requisição **POST** para `{{baseUrl}}/email/testar-envio`, onde `baseUrl` é a URL do backend (por exemplo, `http://localhost:5173`). Não configure cabeçalhos ou cookies de autenticação.
 
 Em **Headers**, defina `Content-Type: application/json`. Em **Body**, escolha **raw** e **JSON** e envie:
 
@@ -274,7 +274,7 @@ Uma resposta 502 significa que o cadastro existe, mas o envio falhou. Confira ho
 `GET /api/conectado` consulta diretamente a URL configurada em `GUACAMOLE_BASE_URL` (padrão `http://10.86.26.18:8410/`) com `GET`, sem autenticação. Responde `{"status":"conectado"}` quando o Portal RDP retorna HTTP 200 com conteúdo HTML. Não inicia uma sessão RDP. Redirecionamentos não são seguidos.
 
 ```bash
-curl http://localhost:3000/api/conectado
+curl http://localhost:5173/api/conectado
 ```
 
 ### Instalação e execução
@@ -286,7 +286,7 @@ npm run dev
 
 A instalação gera automaticamente o Prisma Client usado pela API. Para gerá-lo novamente após alterações no schema, execute `npx prisma generate`.
 
-O backend escuta em IPv4 e IPv6 e pode ser acessado por `http://localhost:3000` ou `http://127.0.0.1:3000`. Se um processo antigo estiver usando a porta, encerre apenas a instância antiga do ClientMonitor antes de iniciar outra. Inicie o frontend existente em outro terminal. Para o frontend, configure `VITE_API_URL=http://localhost:3000` no ambiente dele, sem sobrescrever configuração local existente. Não há arquivos React neste repositório para editar; a integração de UI futura deve:
+O backend escuta em IPv4 e IPv6 e pode ser acessado por `http://localhost:5173` ou `http://127.0.0.1:5173`. Se um processo antigo estiver usando a porta, encerre apenas a instância antiga do ClientMonitor antes de iniciar outra. Inicie o frontend existente em outro terminal na porta 4080. Para o frontend, configure `VITE_API_URL=http://localhost:5173` no ambiente dele, sem sobrescrever configuração local existente. Não há arquivos React neste repositório para editar; a integração de UI futura deve:
 
 1. Navegar para `${VITE_API_URL}/auth/login` ao iniciar o login.
 2. O callback consulta `companyName` no Microsoft Graph e sempre redireciona para `/dashboard` sob `FRONTEND_URL`. O frontend consulta `/auth/me` para renderizar a experiência indicada pelo backend.
@@ -328,7 +328,7 @@ Login/callback/logout/`/auth/me`, health check e documentação são compartilha
 
 ### Diagnóstico de mapeamento empresa-Zabbix
 
-Com o backend reiniciado, abra `http://localhost:3000/admin/company-zabbix-test`. A página consulta `/auth/me` na mesma origem e usa o cookie de sessão Microsoft existente; sem sessão, mostra o link para `/auth/login`. O perfil apresentado vem da resposta de `/auth/me`, e o resultado real do diagnóstico é calculado no backend com o `companyName` guardado na sessão. A configuração fica em `config/company-zabbix-mapping.json`; empresas preenchidas sem mapeamento, incluindo `Cloud Core`, usam `all_groups` e retornam todos os `availableGroups`. Empresa vazia ou nula usa `no_group` e retorna uma lista vazia.
+Com o backend reiniciado, abra `http://localhost:5173/admin/company-zabbix-test`. A página consulta `/auth/me` na mesma origem e usa o cookie de sessão Microsoft existente; sem sessão, mostra o link para `/auth/login`. O perfil apresentado vem da resposta de `/auth/me`, e o resultado real do diagnóstico é calculado no backend com o `companyName` guardado na sessão. A configuração fica em `config/company-zabbix-mapping.json`; empresas preenchidas sem mapeamento, incluindo `Cloud Core`, usam `all_groups` e retornam todos os `availableGroups`. Empresa vazia ou nula usa `no_group` e retorna uma lista vazia.
 
 O campo de simulação é enviado separadamente e só calcula um resultado diagnóstico. A rota protegida `POST /admin/company-zabbix-test/result` continua usando a identidade da sessão para o resultado real, não concede permissões nem consulta hosts. Os grupos `SPS_BOLIVIA` e `SPS_INNO` estão disponíveis para configurações futuras.
 
@@ -338,7 +338,7 @@ O navegador inicia `/auth/login`; o backend salva estado OAuth e redireciona à 
 
 O cache MSAL é serializado dentro da sessão de cada usuário e cada chamada usa um cliente MSAL com cache plugin associado àquela sessão, sem cache global compartilhado. IP encaminhado é processado na ordem informada; em produção, configure `trust proxy` somente se a aplicação estiver atrás de proxy confiável, pois cabeçalhos `x-forwarded-for` podem ser falsificados quando expostos diretamente.
 
-O `MemoryStore` padrão do `express-session` serve apenas para desenvolvimento e perde sessões ao reiniciar ou escalar instâncias. Antes de produção, configure um session store persistente, HTTPS, cookies `secure` e proxy confiável conforme a topologia real. Todas as rotas aplicam CORS antes dos endpoints, permitindo somente a origem exata de `FRONTEND_URL`, com credenciais, métodos `GET`, `HEAD` e `POST` e headers `Authorization` e `Content-Type`. O cookie é `HttpOnly`, `SameSite=Lax` por padrão, `Secure` em produção e host-only por padrão (sem `Domain`). `localhost:5173` e `localhost:3000` são same-site apesar das portas diferentes; se o frontend e backend de produção forem realmente cross-site, configure `SESSION_COOKIE_SAME_SITE=none` e use HTTPS. Configure `SESSION_COOKIE_DOMAIN` apenas se precisar compartilhar o cookie entre subdomínios do mesmo domínio.
+O `MemoryStore` padrão do `express-session` serve apenas para desenvolvimento e perde sessões ao reiniciar ou escalar instâncias. Antes de produção, configure um session store persistente, HTTPS, cookies `secure` e proxy confiável conforme a topologia real. Todas as rotas aplicam CORS antes dos endpoints, permitindo somente a origem exata de `FRONTEND_URL`, com credenciais, métodos `GET`, `HEAD` e `POST` e headers `Authorization` e `Content-Type`. O cookie é `HttpOnly`, `SameSite=Lax` por padrão, `Secure` em produção e host-only por padrão (sem `Domain`). `localhost:4080` e `localhost:5173` são same-site apesar das portas diferentes; se o frontend e backend de produção forem realmente cross-site, configure `SESSION_COOKIE_SAME_SITE=none` e use HTTPS. Configure `SESSION_COOKIE_DOMAIN` apenas se precisar compartilhar o cookie entre subdomínios do mesmo domínio.
 
 ### Verificações locais
 

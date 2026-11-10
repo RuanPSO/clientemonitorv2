@@ -11,13 +11,13 @@ test('getAuthUrl solicita seleção de conta, scopes e callback Web', async () =
   process.env.AZURE_CLIENT_ID = 'test-client-id'
   process.env.AZURE_CLIENT_SECRET = 'test-client-secret'
   process.env.AZURE_TENANT_ID = 'test-tenant-id'
-  process.env.AZURE_REDIRECT_URI = 'http://localhost:3000/auth/callback'
+  process.env.AZURE_REDIRECT_URI = 'http://localhost:5173/auth/callback'
   const fakeSession = {} as Session
 
   const authUrl = new URL(await getAuthUrl(fakeSession, 'state-test'))
 
   assert.equal(authUrl.searchParams.get('prompt'), 'select_account')
-  assert.equal(authUrl.searchParams.get('redirect_uri'), 'http://localhost:3000/auth/callback')
+  assert.equal(authUrl.searchParams.get('redirect_uri'), 'http://localhost:5173/auth/callback')
   assert.equal(authUrl.searchParams.get('state'), 'state-test')
   const scopes = authUrl.searchParams.get('scope')?.split(' ') ?? []
   assert.deepEqual(scopes.slice(0, SCOPES.length), SCOPES)
